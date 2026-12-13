@@ -4,7 +4,7 @@
 
 ## 安装
 
-从 [最新 Release](https://github.com/SuzukiNatsume/SukaControl/releases/latest) 下载 `SukaControl-Setup-1.0.1.exe`。安装包包含运行环境，无需另装 .NET。安装或升级服务需要一次管理员确认；日常控制以普通用户运行，切换性能无需反复确认，不修改 UAC。安装器未签名。
+从 [最新 Release](https://github.com/SuzukiNatsume/SukaControl/releases/latest) 下载 `SukaControl-Setup-1.1.0.exe`。安装包包含运行环境，无需另装 .NET 或 Windows App Runtime。安装或升级服务需要一次管理员确认；日常控制以普通用户运行，切换性能无需反复确认，不修改 UAC。安装器未签名。
 
 版本统一由根目录 `Directory.Build.props` 定义。About、Windows 卸载登记、三个程序集、安装器文件属性、安装器清单、输出文件名和发布流程均使用这一来源；构建时校验组件版本一致。
 
@@ -14,7 +14,7 @@
 - CPU、GPU、内存、温度及双风扇监控；独显直连/混合模式与 BIOS 状态同步，变更后引导重启。
 - 键盘、顶部标志灯、光带的硬件灯效、颜色、亮度及联动；三种独立软件效果：光影随行、光音视界、柔光。
 - Fn Lock、Win Lock、F7 自定义；屏幕响应加速、护眼、显示器热插拔列表及 ICC 色彩配置切换。
-- Windows 11 Mica 界面、单色托盘图标，跟随系统深浅主题及简体中文、繁体中文、英文、日文。
+- WinUI 3 界面，支持 GPU 液态玻璃（自动跟随系统强调色及 8 种手动极光配色）与 Windows 11 原生 Mica 样式实时切换；单色托盘图标，跟随系统深浅主题及简体中文、繁体中文、英文、日文。
 
 开机自启动仅进入托盘；其他方式启动显示窗口。关窗收进托盘，托盘菜单提供打开及退出。
 

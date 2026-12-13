@@ -27,6 +27,7 @@ internal sealed class Preferences
     public int Warmth { get; set; } = 35;
     public SoftwareLightingPreset? SoftwareLighting { get; set; }
     public string Display { get; set; } = "";
+    public string ThemeStyle { get; set; } = "auto";
     public Dictionary<string, string> OriginalProfiles { get; set; } = new();
     public Dictionary<string, ColorSnapshot> ColorBackups { get; set; } = new();
     public static Preferences Load() { try { var value = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(Store.PathFor("settings.json"))) ?? new(); if (value.F7Action is "toggleOverlay" or "showApp" or "cyclePerformance") value.F7Action = "copilot"; return value; } catch { return new(); } }

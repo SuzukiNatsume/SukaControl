@@ -1,3 +1,5 @@
+using System.Drawing;
+using System.Windows.Forms;
 using NAudio.Wave;
 using NAudio.CoreAudioApi;
 using NAudio.Dsp;

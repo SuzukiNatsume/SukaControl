@@ -1,3 +1,4 @@
+using System.Drawing;
 using System.Text.Json;
 
 namespace SukaControl;
@@ -21,10 +22,10 @@ internal static class Program
             try
             {
                 if (!Store.Admin) { using var child = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, string.Join(' ', args)) { UseShellExecute = true, Verb = "runas" }); child?.WaitForExit(); Environment.ExitCode = child?.ExitCode ?? 1; return; }
-                if (!args.Contains("--quiet") && MessageBox.Show(L.T("uninstallConfirm"), "SukaControl", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                if (!args.Contains("--quiet") && NativeMessageBox.Show(L.T("uninstallConfirm"), "SukaControl", NativeMessageBox.MB_YESNO | NativeMessageBox.MB_ICONQUESTION) != NativeMessageBox.IDYES) return;
                 ServiceInstaller.Uninstall();
             }
-            catch (Exception ex) { Store.Log(ex.ToString()); if (!args.Contains("--quiet")) MessageBox.Show(L.Error(ex), "SukaControl"); Environment.ExitCode = 1; }
+            catch (Exception ex) { Store.Log(ex.ToString()); if (!args.Contains("--quiet")) NativeMessageBox.Show(L.Error(ex), "SukaControl"); Environment.ExitCode = 1; }
             return;
         }
         if (args.Contains("--exit")) { UserSession.Send(2); return; }
@@ -34,24 +35,18 @@ internal static class Program
         if (args.Contains("--diagnose")) { Diagnostics.Write(args.SkipWhile(x => x != "--diagnose").Skip(1).FirstOrDefault()).GetAwaiter().GetResult(); return; }
         if (args.Contains("--exercise-keyboard")) { Diagnostics.ExerciseKeyboard().GetAwaiter().GetResult(); return; }
         if (args.Contains("--validate")) { Diagnostics.Validate().GetAwaiter().GetResult(); return; }
-        using var mutex = new Mutex(true, @"Local\SukaControl-" + Environment.UserName, out var first);
+        bool isolatedPreview = args.Contains("--screenshot");
+        bool first = true;
+        using var mutex = isolatedPreview ? null : new Mutex(true, @"Local\SukaControl-" + Environment.UserName, out first);
         bool startup = args.Contains("--startup") && !args.Contains("--perform-f7");
-        if (!first) { if (startup) return; if (args.Contains("--perform-f7")) UserSession.Send(1); if (!UserSession.Send(args.Contains("--perform-f7") ? (byte)4 : (byte)1)) MessageBox.Show(L.T("alreadyRunning"), "SukaControl"); return; }
-        var app = new System.Windows.Application { ThemeMode = System.Windows.ThemeMode.System };
-        app.DispatcherUnhandledException += (_, e) => { Store.Log(e.Exception.ToString()); System.Windows.MessageBox.Show(L.Error(e.Exception), "SukaControl"); e.Handled = true; };
-        var window = new FluentWindow();
-        using var session = new UserSession(async command => await window.Dispatcher.InvokeAsync(async () => { if (command == 1) window.Restore(); else if (command == 4) await window.RunF7(); else await window.Exit(command == 3); }).Task.Unwrap());
-        if (args.Contains("--perform-f7")) window.Dispatcher.BeginInvoke(async () => { await window.HardwareReady; await window.RunF7(); });
-        if (args.Contains("--test-performance-ui")) window.Loaded += async (_, _) => { await window.HardwareReady; var result = await window.TestPerformanceUI(); File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "performance-ui-test.json"), JsonSerializer.Serialize(result, Store.Json)); await window.Exit(); };
-        if (args.Contains("--test-lighting-ui")) window.Loaded += async (_, _) => { await window.HardwareReady; var result = await window.TestLightingUI(); File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "lighting-ui-test.json"), JsonSerializer.Serialize(result, Store.Json)); await window.Exit(); };
-        if (args.Contains("--test-lighting-off-ui")) window.Loaded += async (_, _) => { await window.HardwareReady; var result = await window.TestLightingOffUI(); File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "lighting-off-ui-test.json"), JsonSerializer.Serialize(result, Store.Json)); await window.Exit(); };
-        if (args.Contains("--test-software-lighting-ui")) window.Loaded += async (_, _) => { await window.HardwareReady; var result = await window.TestSoftwareLightingUI(); File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "software-lighting-ui-test.json"), JsonSerializer.Serialize(result, Store.Json)); await window.Exit(); };
-        if (args.Contains("--test-lighting-readback-ui")) window.Loaded += async (_, _) => { await window.HardwareReady; var result = await window.TestLightingReadbackUI(); File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "lighting-readback-ui-test.json"), JsonSerializer.Serialize(result, Store.Json)); await window.Exit(); };
-        if (args.Contains("--test-audio-lighting-ui")) window.Loaded += async (_, _) => { await window.HardwareReady; var result = await window.TestAudioLightingUI(); File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "audio-lighting-ui-test.json"), JsonSerializer.Serialize(result, Store.Json)); await window.Exit(); };
-        if (args.Contains("--test-disabled-lighting-ui")) window.Loaded += async (_, _) => { await window.HardwareReady; File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "disabled-lighting-ui-test.json"), JsonSerializer.Serialize(window.TestDisabledLightingUI(), Store.Json)); await window.Exit(); };
-        if (args.Contains("--screenshot")) window.Loaded += async (_, _) => { await Task.Delay(3500); string page = args.SkipWhile(x => x != "--page").Skip(1).FirstOrDefault() ?? "monitor"; window.SelectPage(page); await Task.Delay(200); window.SavePreview(Path.Combine(AppContext.BaseDirectory, "preview-" + L.Language + "-" + page + ".png")); await window.Exit(); };
-        if (startup) { app.MainWindow = window; app.ShutdownMode = System.Windows.ShutdownMode.OnMainWindowClose; window.StartInTray(); app.Run(); }
-        else app.Run(window);
+        if (!isolatedPreview && !first) { if (startup) return; if (args.Contains("--perform-f7")) UserSession.Send(1); if (!UserSession.Send(args.Contains("--perform-f7") ? (byte)4 : (byte)1)) NativeMessageBox.Show(L.T("alreadyRunning"), "SukaControl"); return; }
+        WinRT.ComWrappersSupport.InitializeComWrappers();
+        Microsoft.UI.Xaml.Application.Start(p =>
+        {
+            var context = new Microsoft.UI.Dispatching.DispatcherQueueSynchronizationContext(Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread());
+            SynchronizationContext.SetSynchronizationContext(context);
+            _ = new App(args, startup);
+        });
     }
 }
 

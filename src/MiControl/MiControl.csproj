@@ -2,23 +2,30 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-
     <AssemblyName>SukaControl</AssemblyName>
     <RootNamespace>SukaControl</RootNamespace>
     <ApplicationIcon>Assets\MiControl.ico</ApplicationIcon>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <Nullable>enable</Nullable>
-    <UseWindowsForms>true</UseWindowsForms>
-    <UseWPF>true</UseWPF>
-    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Remove="Core.cs;Native.cs;Lighting.cs;LightingSession.cs;HardwareService.cs;KeyService.cs;SessionAgent.cs;UserSession.cs;Language.cs" />
     <ProjectReference Include="..\Suka.Core\Suka.Core.csproj" />
-    <Resource Include="Assets\*.ico" />
+    <Content Include="Assets\*.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Licenses\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
     <PackageReference Include="System.Management" Version="11.0.0" />
     <PackageReference Include="NAudio" Version="2.2.1" />
     <Content Include="Profiles\xiaomi_*.icc" Link="Profiles\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

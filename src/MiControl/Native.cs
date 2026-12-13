@@ -127,7 +127,7 @@ internal sealed class DisplayControl : IDisposable
     }
     public static string[] Profiles() => Directory.GetFiles(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "spool", "drivers", "color"))
         .Concat(Directory.Exists(Path.Combine(AppContext.BaseDirectory, "Profiles")) ? Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Profiles")) : Array.Empty<string>())
-        .Where(x => Path.GetExtension(x).Equals(".icc", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(x).Equals(".icm", StringComparison.OrdinalIgnoreCase))
+        .Where(x => Path.GetExtension(x).Equals(".icc", StringComparison.OrdinalIgnoreCase))
         .DistinctBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase).OrderBy(Path.GetFileName).ToArray();
     public static void ApplyProfile(DisplayTarget display, string file)
     {
